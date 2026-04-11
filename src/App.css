@@ -51,6 +51,82 @@ button {
   font-size: 1rem;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   background: #2ea043;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error {
+  color: #f85149;
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+
+.result-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 30px;
+  text-align: left;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.repo-header {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.repo-header img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid #30363d;
+}
+
+.repo-header h2 {
+  margin: 0;
+  color: #c9d1d9;
+  font-size: 1.5rem;
+}
+
+.repo-header p {
+  margin: 5px 0 0 0;
+  color: #8b949e;
+  font-size: 1rem;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  border-top: 1px solid #30363d;
+  padding-top: 20px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-item span {
+  color: #8b949e;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.stat-item strong {
+  color: #c9d1d9;
+  font-size: 1.2rem;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
