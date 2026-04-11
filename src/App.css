@@ -103,21 +103,42 @@ button:disabled {
   border: 1px solid #30363d;
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.visibility-badge {
+  font-size: 11px;
+  border: 1px solid #30363d;
+  border-radius: 20px;
+  padding: 2px 10px;
+  color: #8b949e;
+  text-transform: capitalize;
+}
+
+.homepage-link {
+  display: inline-block;
+  color: #58a6ff;
+  font-size: 13px;
+  text-decoration: none;
+  margin: 6px 0;
+}
+
+.homepage-link:hover {
+  text-decoration: underline;
+}
+
 .repo-header h2 {
   margin: 0;
   font-size: 1.4rem;
 }
 
 .repo-header p {
-  margin: 4px 0 10px 0;
+  margin: 4px 0 6px 0;
   color: #8b949e;
   font-size: 0.95rem;
-}
-
-.topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .topic-tag {
@@ -126,6 +147,7 @@ button:disabled {
   font-size: 11px;
   padding: 1px 10px;
   border-radius: 20px;
+  margin-right: 6px;
 }
 
 .stats-grid {
@@ -134,11 +156,6 @@ button:disabled {
   gap: 15px;
   border-top: 1px solid #30363d;
   padding-top: 18px;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
 }
 
 .stat-item span {
@@ -165,7 +182,6 @@ button:disabled {
   letter-spacing: 0.5px;
 }
 
-/* language chart */
 .language-legend {
   display: flex;
   flex-wrap: wrap;
@@ -177,7 +193,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 11px;
   color: #8b949e;
 }
 
@@ -187,39 +203,28 @@ button:disabled {
   border-radius: 50%;
 }
 
-.info-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .info-item {
   display: flex;
   justify-content: space-between;
   font-size: 14px;
+  margin-bottom: 12px;
 }
 
 .info-item span {
   color: #8b949e;
 }
 
-/* advanced section */
-.advanced-trigger {
-  margin-top: 10px;
-  display: flex;
-  justify-content: center;
-}
-
+/* advanced */
 .health-score {
   display: flex;
   align-items: center;
   gap: 15px;
-  margin-bottom: 15px;
+  margin-bottom: 20px;
 }
 
 .score-ring {
-  width: 50px;
-  height: 50px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   border: 3px solid #388bed;
   display: flex;
@@ -230,15 +235,15 @@ button:disabled {
   font-size: 14px;
 }
 
-.health-score p {
-  margin: 0;
-  font-size: 13px;
-  color: #8b949e;
+.score-text small {
+  color: #484f58;
 }
 
 .check-list {
-  display: flex;
-  gap: 15px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
 .check-item {
@@ -253,34 +258,52 @@ button:disabled {
   color: #3fb950;
 }
 
-.check-item.checked::before {
-  content: '✓';
+.clone-box {
+  background: #0d1117;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  border: 1px solid #30363d;
 }
 
-.commit-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.clone-box span {
+  display: block;
+  color: #8b949e;
+  margin-bottom: 4px;
+}
+
+.clone-box code {
+  color: #c9d1d9;
+  word-break: break-all;
 }
 
 .commit-item {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 10px;
-  font-size: 13px;
+  padding: 10px 0;
   border-bottom: 1px solid #21262d;
-  padding-bottom: 6px;
+}
+
+.commit-main {
+  display: flex;
+  flex-direction: column;
 }
 
 .commit-msg {
   color: #c9d1d9;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.commit-author {
+  color: #6e7681;
+  font-size: 11px;
 }
 
 .commit-date {
   color: #8b949e;
+  font-size: 12px;
   flex-shrink: 0;
 }
 

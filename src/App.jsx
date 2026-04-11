@@ -12,10 +12,10 @@ function App() {
   const [advancedLoading, setAdvancedLoading] = useState(false)
   const [error, setError] = useState(null)
   
-  // advanced stats
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [community, setCommunity] = useState(null)
   const [commits, setCommits] = useState([])
+  const [contributorsCount, setContributorsCount] = useState(0)
 
   const parseRepoPath = (input) => {
     const cleanInput = input.trim().replace(/\/$/, '')
@@ -33,8 +33,6 @@ function App() {
     setRepoData(null)
     setLanguages(null)
     setShowAdvanced(false)
-    setCommunity(null)
-    setCommits([])
 
     const path = parseRepoPath(url)
     
@@ -62,15 +60,26 @@ function App() {
     const path = repoData.full_name
 
     try {
-      const [commRes, healthRes] = await Promise.all([
+      const [commRes, healthRes, contribRes] = await Promise.all([
         fetch(`https://api.github.com/repos/${path}/commits?per_page=5`),
         fetch(`https://api.github.com/repos/${path}/community/profile`, {
           headers: { 'Accept': 'application/vnd.github+json' }
-        })
+        }),
+        fetch(`https://api.github.com/repos/${path}/contributors?per_page=1&anon=true`)
       ])
 
       const commJson = await commRes.ok ? await commRes.json() : []
       const healthJson = await healthRes.ok ? await healthRes.json() : null
+      
+      // extract total contributors from header
+      const linkHeader = contribRes.headers.get('link')
+      if (linkHeader) {
+        const match = linkHeader.match(/page=(\d+)>; rel="last"/)
+        if (match) setContributorsCount(match[1])
+      } else {
+        const cData = await contribRes.json()
+        setContributorsCount(cData.length)
+      }
 
       setCommits(commJson)
       setCommunity(healthJson)
@@ -118,9 +127,17 @@ function App() {
           <section className="main-info result-card">
             <div className="repo-header">
               <img src={repoData.owner.avatar_url} alt="avatar" />
-              <div>
-                <h2>{repoData.full_name}</h2>
+              <div className="header-text">
+                <div className="title-row">
+                  <h2>{repoData.full_name}</h2>
+                  <span className="visibility-badge">{repoData.visibility}</span>
+                </div>
                 <p>{repoData.description || 'no description provided'}</p>
+                {repoData.homepage && (
+                  <a href={repoData.homepage} target="_blank" rel="noreferrer" className="homepage-link">
+                    {repoData.homepage.replace(/^https?:\/\//, '')}
+                  </a>
+                )}
                 <div className="topics">
                   {repoData.topics?.map(topic => (
                     <span key={topic} className="topic-tag">{topic}</span>
@@ -152,34 +169,42 @@ function App() {
           <div className="details-grid">
             <section className="result-card chart-container">
               <h3>languages</h3>
-              <div style={{ width: '100%', height: 200 }}>
+              <div style={{ width: '100%', height: 180 }}>
                 <ResponsiveContainer>
                   <PieChart>
-                    <Pie data={getLanguageData()} innerRadius={50} outerRadius={70} paddingAngle={5} dataKey="value">
+                    <Pie data={getLanguageData()} innerRadius={45} outerRadius={60} paddingAngle={5} dataKey="value">
                       {getLanguageData().map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
                     <Tooltip 
-                      contentStyle={{ background: '#161b22', border: '1px solid #30363d', fontSize: '12px' }}
+                      contentStyle={{ background: '#161b22', border: '1px solid #30363d', fontSize: '11px' }}
                       itemStyle={{ color: '#c9d1d9' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
               <div className="language-legend">
-                {getLanguageData().slice(0, 4).map((lang, index) => (
+                {getLanguageData().slice(0, 5).map((lang, index) => (
                   <div key={lang.name} className="legend-item">
                     <span className="dot" style={{ backgroundColor: COLORS[index % COLORS.length] }}></span>
-                    {lang.name}
+                    <span className="lang-name">{lang.name}</span>
                   </div>
                 ))}
               </div>
             </section>
 
             <section className="result-card">
-              <h3>maintenance</h3>
+              <h3>repository info</h3>
               <div className="info-list">
+                <div className="info-item">
+                  <span>size</span>
+                  <strong>{(repoData.size / 1024).toFixed(2)} MB</strong>
+                </div>
+                <div className="info-item">
+                  <span>default branch</span>
+                  <strong>{repoData.default_branch}</strong>
+                </div>
                 <div className="info-item">
                   <span>license</span>
                   <strong>{repoData.license?.name || 'none'}</strong>
@@ -198,26 +223,30 @@ function App() {
 
           {!showAdvanced ? (
             <div className="advanced-trigger">
-              <button 
-                className="secondary-btn" 
-                onClick={fetchAdvanced}
-                disabled={advancedLoading}
-              >
+              <button className="secondary-btn" onClick={fetchAdvanced} disabled={advancedLoading}>
                 {advancedLoading ? 'fetching insights...' : 'show advanced insights'}
               </button>
             </div>
           ) : (
             <div className="advanced-grid">
                <section className="result-card">
-                <h3>community health</h3>
+                <h3>community & health</h3>
                 <div className="health-score">
                   <div className="score-ring">{community?.health_percentage || 0}%</div>
-                  <p>documentation score</p>
+                  <div className="score-text">
+                    <p>documentation score</p>
+                    <small>{contributorsCount} contributors</small>
+                  </div>
                 </div>
                 <div className="check-list">
                   <div className={`check-item ${community?.files.readme ? 'checked' : ''}`}>readme</div>
                   <div className={`check-item ${community?.files.license ? 'checked' : ''}`}>license</div>
                   <div className={`check-item ${community?.files.contributing ? 'checked' : ''}`}>contributing</div>
+                  <div className={`check-item ${community?.files.code_of_conduct ? 'checked' : ''}`}>conduct</div>
+                </div>
+                <div className="clone-box">
+                  <span>clone</span>
+                  <code>git clone {repoData.clone_url}</code>
                 </div>
               </section>
 
@@ -226,7 +255,10 @@ function App() {
                 <div className="commit-list">
                   {commits.map(c => (
                     <div key={c.sha} className="commit-item">
-                      <span className="commit-msg">{c.commit.message.split('\n')[0]}</span>
+                      <div className="commit-main">
+                        <span className="commit-msg">{c.commit.message.split('\n')[0]}</span>
+                        <small className="commit-author">by {c.commit.author.name}</small>
+                      </div>
                       <span className="commit-date">{formatDate(c.commit.author.date)}</span>
                     </div>
                   ))}
