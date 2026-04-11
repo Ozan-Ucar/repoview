@@ -62,14 +62,15 @@ button:disabled {
 .error {
   color: #f85149;
   margin-bottom: 20px;
+  animation: fadeIn 0.3s ease-out;
 }
 
-/* result dashboard */
+/* dashboard */
 .dashboard {
   display: grid;
   gap: 20px;
   text-align: left;
-  animation: fadeIn 0.3s ease-out;
+  animation: fadeIn 0.4s ease-out;
 }
 
 .result-card {
@@ -148,25 +149,48 @@ button:disabled {
 
 .details-grid h3 {
   margin: 0 0 15px 0;
-  font-size: 1rem;
+  font-size: 0.9rem;
   color: #8b949e;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
-.language-list, .info-list {
+/* charts legend */
+.language-legend {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  justify-content: center;
 }
 
-.lang-row, .info-item {
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-item {
   display: flex;
   justify-content: space-between;
   font-size: 14px;
 }
 
-.lang-row span:first-child, .info-item span {
+.info-item span {
   color: #8b949e;
 }
 

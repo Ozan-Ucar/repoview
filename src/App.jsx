@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import './App.css'
+
+const COLORS = ['#58a6ff', '#238636', '#f1e05a', '#f85149', '#8b949e', '#da3633']
 
 function App() {
   const [url, setUrl] = useState('')
@@ -27,12 +30,10 @@ function App() {
     const path = parseRepoPath(url)
     
     try {
-      // fetch repo main data
       const repoRes = await fetch(`https://api.github.com/repos/${path}`)
       if (!repoRes.ok) throw new Error('repo not found')
       const repoJson = await repoRes.json()
       
-      // fetch language breakdown
       const langRes = await fetch(repoJson.languages_url)
       const langJson = await langRes.ok ? await langRes.json() : {}
 
@@ -47,6 +48,11 @@ function App() {
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString()
+  }
+
+  const getLanguageData = () => {
+    if (!languages) return []
+    return Object.entries(languages).map(([name, value]) => ({ name, value }))
   }
 
   return (
@@ -108,13 +114,34 @@ function App() {
           </section>
 
           <div className="details-grid">
-            <section className="result-card">
+            <section className="result-card chart-container">
               <h3>languages</h3>
-              <div className="language-list">
-                {languages && Object.entries(languages).map(([lang, bytes]) => (
-                  <div key={lang} className="lang-row">
-                    <span>{lang}</span>
-                    <span>{Math.round(bytes / 1024)} KB</span>
+              <div style={{ width: '100%', height: 250 }}>
+                <ResponsiveContainer>
+                  <PieChart>
+                    <Pie
+                      data={getLanguageData()}
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {getLanguageData().map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ background: '#161b22', border: '1px solid #30363d', borderRadius: '4px' }}
+                      itemStyle={{ color: '#c9d1d9' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="language-legend">
+                {getLanguageData().map((lang, index) => (
+                  <div key={lang.name} className="legend-item">
+                    <span className="dot" style={{ backgroundColor: COLORS[index % COLORS.length] }}></span>
+                    {lang.name}
                   </div>
                 ))}
               </div>
