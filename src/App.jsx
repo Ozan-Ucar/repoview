@@ -8,7 +8,6 @@ function App() {
   const [error, setError] = useState(null)
 
   const parseRepoPath = (input) => {
-    // handles Ozan-Ucar/repoview or https://github.com/Ozan-Ucar/repoview
     const cleanInput = input.trim().replace(/\/$/, '')
     if (cleanInput.includes('github.com/')) {
       return cleanInput.split('github.com/')[1]
@@ -29,7 +28,7 @@ function App() {
       const response = await fetch(`https://api.github.com/repos/${path}`)
       if (!response.ok) throw new Error('repo not found')
       
-      const data = await response.ok ? await response.json() : null
+      const data = await response.json()
       setRepoData(data)
     } catch (err) {
       setError(err.message)
@@ -42,19 +41,19 @@ function App() {
     <div className="app-container">
       <header>
         <h1>repoview</h1>
-        <p>explore github repositories with deeper insights</p>
+        <p>quick stats for any repository</p>
       </header>
 
       <div className="search-section">
         <input 
           type="text" 
-          placeholder="owner/repo or github url" 
+          placeholder="owner/repo" 
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
         />
         <button onClick={handleSearch} disabled={loading}>
-          {loading ? 'searching...' : 'analyze'}
+          {loading ? '...' : 'analyze'}
         </button>
       </div>
 
