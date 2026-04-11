@@ -4,6 +4,7 @@ import './App.css'
 function App() {
   const [url, setUrl] = useState('')
   const [repoData, setRepoData] = useState(null)
+  const [languages, setLanguages] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
@@ -21,20 +22,31 @@ function App() {
     setLoading(true)
     setError(null)
     setRepoData(null)
+    setLanguages(null)
 
     const path = parseRepoPath(url)
     
     try {
-      const response = await fetch(`https://api.github.com/repos/${path}`)
-      if (!response.ok) throw new Error('repo not found')
+      // fetch repo main data
+      const repoRes = await fetch(`https://api.github.com/repos/${path}`)
+      if (!repoRes.ok) throw new Error('repo not found')
+      const repoJson = await repoRes.json()
       
-      const data = await response.json()
-      setRepoData(data)
+      // fetch language breakdown
+      const langRes = await fetch(repoJson.languages_url)
+      const langJson = await langRes.ok ? await langRes.json() : {}
+
+      setRepoData(repoJson)
+      setLanguages(langJson)
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
+  }
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString()
   }
 
   return (
@@ -60,27 +72,71 @@ function App() {
       {error && <div className="error">{error}</div>}
 
       {repoData && (
-        <div className="result-card">
-          <div className="repo-header">
-            <img src={repoData.owner.avatar_url} alt="avatar" />
-            <div>
-              <h2>{repoData.full_name}</h2>
-              <p>{repoData.description}</p>
+        <div className="dashboard">
+          <section className="main-info result-card">
+            <div className="repo-header">
+              <img src={repoData.owner.avatar_url} alt="avatar" />
+              <div>
+                <h2>{repoData.full_name}</h2>
+                <p>{repoData.description || 'no description provided'}</p>
+                <div className="topics">
+                  {repoData.topics?.map(topic => (
+                    <span key={topic} className="topic-tag">{topic}</span>
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="stats-grid">
-            <div className="stat-item">
-              <span>stars</span>
-              <strong>{repoData.stargazers_count}</strong>
+
+            <div className="stats-grid">
+              <div className="stat-item">
+                <span>stars</span>
+                <strong>{repoData.stargazers_count}</strong>
+              </div>
+              <div className="stat-item">
+                <span>forks</span>
+                <strong>{repoData.forks_count}</strong>
+              </div>
+              <div className="stat-item">
+                <span>watchers</span>
+                <strong>{repoData.subscribers_count || repoData.watchers_count}</strong>
+              </div>
+              <div className="stat-item">
+                <span>open issues</span>
+                <strong>{repoData.open_issues_count}</strong>
+              </div>
             </div>
-            <div className="stat-item">
-              <span>forks</span>
-              <strong>{repoData.forks_count}</strong>
-            </div>
-            <div className="stat-item">
-              <span>language</span>
-              <strong>{repoData.language}</strong>
-            </div>
+          </section>
+
+          <div className="details-grid">
+            <section className="result-card">
+              <h3>languages</h3>
+              <div className="language-list">
+                {languages && Object.entries(languages).map(([lang, bytes]) => (
+                  <div key={lang} className="lang-row">
+                    <span>{lang}</span>
+                    <span>{Math.round(bytes / 1024)} KB</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="result-card">
+              <h3>maintenance</h3>
+              <div className="info-list">
+                <div className="info-item">
+                  <span>license</span>
+                  <strong>{repoData.license?.name || 'none'}</strong>
+                </div>
+                <div className="info-item">
+                  <span>last update</span>
+                  <strong>{formatDate(repoData.pushed_at)}</strong>
+                </div>
+                <div className="info-item">
+                  <span>created</span>
+                  <strong>{formatDate(repoData.created_at)}</strong>
+                </div>
+              </div>
+            </section>
           </div>
         </div>
       )}
