@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield } from 'lucide-react'
+import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield, Users } from 'lucide-react'
 import { AreaChart, Area, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis } from 'recharts'
 import './App.css'
 
@@ -38,6 +38,7 @@ function App() {
   const [advancedLoading, setAdvancedLoading] = useState(false)
   const [community, setCommunity] = useState(null)
   const [commits, setCommits] = useState([])
+  const [contributors, setContributors] = useState([])
   const [commitActivity, setCommitActivity] = useState([])
 
   const parseRepoPath = (input) => {
@@ -84,17 +85,19 @@ function App() {
     const path = repoData.full_name
 
     try {
-      const [commRes, healthRes, activityRes] = await Promise.all([
+      const [commRes, healthRes, activityRes, contribRes] = await Promise.all([
         fetch(`https://api.github.com/repos/${path}/commits?per_page=5`),
         fetch(`https://api.github.com/repos/${path}/community/profile`, {
           headers: { 'Accept': 'application/vnd.github+json' }
         }),
-        fetch(`https://api.github.com/repos/${path}/stats/participation`)
+        fetch(`https://api.github.com/repos/${path}/stats/participation`),
+        fetch(`https://api.github.com/repos/${path}/contributors?per_page=5`)
       ])
 
       const commJson = await commRes.ok ? await commRes.json() : []
       const healthJson = await healthRes.ok ? await healthRes.json() : null
       const actJson = await activityRes.ok ? await activityRes.json() : null
+      const contribJson = await contribRes.ok ? await contribRes.json() : []
       
       // format commit activity for recharts
       if (actJson && actJson.all) {
@@ -106,6 +109,7 @@ function App() {
       }
 
       setCommits(commJson)
+      setContributors(contribJson)
       setCommunity(healthJson)
       setShowAdvanced(true)
     } catch (err) {
@@ -335,6 +339,22 @@ function App() {
                         <div className="commit-meta">
                           <span>{c.commit.author.name}</span>
                           <span>{formatDate(c.commit.author.date)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* top contributors */}
+                <section className="glass-card bento-card">
+                  <h3><Users size={18}/> top contributors</h3>
+                  <div className="contributor-list">
+                    {contributors.map(c => (
+                      <div key={c.id} className="contributor-item">
+                        <img src={c.avatar_url} alt={c.login} className="contrib-avatar" />
+                        <div className="contrib-info">
+                          <span className="contrib-login">{c.login}</span>
+                          <span className="contrib-count">{c.contributions} commits</span>
                         </div>
                       </div>
                     ))}
