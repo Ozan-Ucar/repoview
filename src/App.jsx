@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield, Users } from 'lucide-react'
+import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield, Users, Tag } from 'lucide-react'
 import { AreaChart, Area, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis } from 'recharts'
 import './App.css'
 
@@ -39,6 +39,7 @@ function App() {
   const [community, setCommunity] = useState(null)
   const [commits, setCommits] = useState([])
   const [contributors, setContributors] = useState([])
+  const [releases, setReleases] = useState([])
   const [commitActivity, setCommitActivity] = useState([])
 
   const parseRepoPath = (input) => {
@@ -85,19 +86,21 @@ function App() {
     const path = repoData.full_name
 
     try {
-      const [commRes, healthRes, activityRes, contribRes] = await Promise.all([
+      const [commRes, healthRes, activityRes, contribRes, releaseRes] = await Promise.all([
         fetch(`https://api.github.com/repos/${path}/commits?per_page=5`),
         fetch(`https://api.github.com/repos/${path}/community/profile`, {
           headers: { 'Accept': 'application/vnd.github+json' }
         }),
         fetch(`https://api.github.com/repos/${path}/stats/participation`),
-        fetch(`https://api.github.com/repos/${path}/contributors?per_page=5`)
+        fetch(`https://api.github.com/repos/${path}/contributors?per_page=5`),
+        fetch(`https://api.github.com/repos/${path}/releases?per_page=5`)
       ])
 
       const commJson = await commRes.ok ? await commRes.json() : []
       const healthJson = await healthRes.ok ? await healthRes.json() : null
       const actJson = await activityRes.ok ? await activityRes.json() : null
       const contribJson = await contribRes.ok ? await contribRes.json() : []
+      const releaseJson = await releaseRes.ok ? await releaseRes.json() : []
       
       // format commit activity for recharts
       if (actJson && actJson.all) {
@@ -110,6 +113,7 @@ function App() {
 
       setCommits(commJson)
       setContributors(contribJson)
+      setReleases(releaseJson)
       setCommunity(healthJson)
       setShowAdvanced(true)
     } catch (err) {
@@ -358,6 +362,28 @@ function App() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                </section>
+
+                {/* recent releases */}
+                <section className="glass-card bento-card">
+                  <h3><Tag size={18}/> recent releases</h3>
+                  <div className="release-list">
+                    {releases.length > 0 ? (
+                      releases.map(r => (
+                        <div key={r.id} className="release-item">
+                          <div className="release-header">
+                            <span className="release-tag">{r.tag_name}</span>
+                            <span className="release-date">{formatDate(r.published_at)}</span>
+                          </div>
+                          {r.name && <span className="release-name">{r.name}</span>}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="empty-state">
+                        <span>no releases found</span>
+                      </div>
+                    )}
                   </div>
                 </section>
 

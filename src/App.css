@@ -451,6 +451,61 @@
   color: var(--text-secondary);
 }
 
+/* Releases List */
+.release-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.release-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.release-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.release-tag {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  font-weight: 600;
+}
+
+.release-date {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.release-name {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.empty-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  border: 1px dashed var(--border-color);
+}
+
 @media (max-width: 768px) {
   .bento-grid {
     grid-template-columns: 1fr;
