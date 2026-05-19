@@ -506,6 +506,57 @@
   border: 1px dashed var(--border-color);
 }
 
+/* Community Health Layout */
+.health-section-wrapper {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.health-dial-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.health-svg {
+  transform: rotate(-90deg);
+}
+
+.dial-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.05);
+  stroke-width: 8px;
+}
+
+.dial-fg {
+  fill: none;
+  stroke: #10b981;
+  stroke-width: 8px;
+  stroke-linecap: round;
+}
+
+.dial-text {
+  fill: var(--text-primary);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-anchor: middle;
+  transform: rotate(90deg);
+  transform-origin: 50px 50px;
+}
+
+.health-score-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.health-section-wrapper .health-checks {
+  flex: 1;
+}
+
 @media (max-width: 768px) {
   .bento-grid {
     grid-template-columns: 1fr;

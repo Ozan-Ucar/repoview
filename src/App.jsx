@@ -123,6 +123,43 @@ function App() {
     }
   }
 
+  const calculateHealthScore = () => {
+    if (!repoData) return 0
+    let score = 0
+    
+    // community files check
+    if (community) {
+      if (community.files?.readme) score += 10
+      if (community.files?.license) score += 10
+      if (community.files?.contributing) score += 10
+      if (community.files?.code_of_conduct) score += 10
+    } else {
+      score += 20
+    }
+
+    // star score
+    const stars = repoData.stargazers_count || 0
+    if (stars > 10000) score += 30
+    else if (stars > 1000) score += 20
+    else if (stars > 100) score += 10
+    else if (stars > 0) score += 5
+
+    // issue health
+    const issues = repoData.open_issues_count || 0
+    if (stars > 0) {
+      const issueRatio = issues / stars
+      if (issueRatio < 0.05) score += 30
+      else if (issueRatio < 0.1) score += 20
+      else if (issueRatio < 0.2) score += 10
+    } else {
+      if (issues === 0) score += 30
+      else if (issues < 5) score += 20
+      else score += 10
+    }
+
+    return Math.min(score, 100)
+  }
+
   const formatDate = (dateStr) => {
     return new Date(dateStr).toLocaleDateString('en-US', {
       year: 'numeric', month: 'short', day: 'numeric'
@@ -390,22 +427,42 @@ function App() {
                 {/* health & activity */}
                 <section className="glass-card bento-card">
                   <h3><Shield size={18}/> community health</h3>
-                  <div className="health-checks">
-                    <div className={`check-item ${community?.files?.readme ? 'passed' : ''}`}>
-                      {community?.files?.readme ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
-                      README
+                  <div className="health-section-wrapper">
+                    <div className="health-dial-container">
+                      <svg width="100" height="100" viewBox="0 0 100 100" className="health-svg">
+                        <circle className="dial-bg" cx="50" cy="50" r="40" />
+                        <motion.circle 
+                          className="dial-fg" 
+                          cx="50" 
+                          cy="50" 
+                          r="40" 
+                          strokeDasharray="251.2"
+                          initial={{ strokeDashoffset: 251.2 }}
+                          animate={{ strokeDashoffset: 251.2 - (251.2 * calculateHealthScore()) / 100 }}
+                          transition={{ duration: 1.2, ease: "easeOut" }}
+                        />
+                        <text x="50" y="56" className="dial-text">{calculateHealthScore()}%</text>
+                      </svg>
+                      <span className="health-score-label">health score</span>
                     </div>
-                    <div className={`check-item ${community?.files?.license ? 'passed' : ''}`}>
-                      {community?.files?.license ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
-                      License
-                    </div>
-                    <div className={`check-item ${community?.files?.contributing ? 'passed' : ''}`}>
-                      {community?.files?.contributing ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
-                      Contributing
-                    </div>
-                    <div className={`check-item ${community?.files?.code_of_conduct ? 'passed' : ''}`}>
-                      {community?.files?.code_of_conduct ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
-                      Conduct
+
+                    <div className="health-checks">
+                      <div className={`check-item ${community?.files?.readme ? 'passed' : ''}`}>
+                        {community?.files?.readme ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
+                        README
+                      </div>
+                      <div className={`check-item ${community?.files?.license ? 'passed' : ''}`}>
+                        {community?.files?.license ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
+                        License
+                      </div>
+                      <div className={`check-item ${community?.files?.contributing ? 'passed' : ''}`}>
+                        {community?.files?.contributing ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
+                        Contributing
+                      </div>
+                      <div className={`check-item ${community?.files?.code_of_conduct ? 'passed' : ''}`}>
+                        {community?.files?.code_of_conduct ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
+                        Conduct
+                      </div>
                     </div>
                   </div>
 
