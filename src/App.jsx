@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield, Users, Tag } from 'lucide-react'
+import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield, Users, Tag, GitPullRequest } from 'lucide-react'
 import { AreaChart, Area, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis } from 'recharts'
 import './App.css'
 
@@ -40,6 +40,8 @@ function App() {
   const [commits, setCommits] = useState([])
   const [contributors, setContributors] = useState([])
   const [releases, setReleases] = useState([])
+  const [pullRequests, setPullRequests] = useState([])
+  const [activeTab, setActiveTab] = useState('commits')
   const [commitActivity, setCommitActivity] = useState([])
 
   const parseRepoPath = (input) => {
@@ -86,14 +88,15 @@ function App() {
     const path = repoData.full_name
 
     try {
-      const [commRes, healthRes, activityRes, contribRes, releaseRes] = await Promise.all([
+      const [commRes, healthRes, activityRes, contribRes, releaseRes, prRes] = await Promise.all([
         fetch(`https://api.github.com/repos/${path}/commits?per_page=5`),
         fetch(`https://api.github.com/repos/${path}/community/profile`, {
           headers: { 'Accept': 'application/vnd.github+json' }
         }),
         fetch(`https://api.github.com/repos/${path}/stats/participation`),
         fetch(`https://api.github.com/repos/${path}/contributors?per_page=5`),
-        fetch(`https://api.github.com/repos/${path}/releases?per_page=5`)
+        fetch(`https://api.github.com/repos/${path}/releases?per_page=5`),
+        fetch(`https://api.github.com/repos/${path}/pulls?state=open&per_page=5`)
       ])
 
       const commJson = await commRes.ok ? await commRes.json() : []
@@ -101,6 +104,7 @@ function App() {
       const actJson = await activityRes.ok ? await activityRes.json() : null
       const contribJson = await contribRes.ok ? await contribRes.json() : []
       const releaseJson = await releaseRes.ok ? await releaseRes.json() : []
+      const prJson = await prRes.ok ? await prRes.json() : []
       
       // format commit activity for recharts
       if (actJson && actJson.all) {
@@ -114,6 +118,7 @@ function App() {
       setCommits(commJson)
       setContributors(contribJson)
       setReleases(releaseJson)
+      setPullRequests(prJson)
       setCommunity(healthJson)
       setShowAdvanced(true)
     } catch (err) {
@@ -122,6 +127,7 @@ function App() {
       setAdvancedLoading(false)
     }
   }
+
 
   const calculateHealthScore = () => {
     if (!repoData) return 0
@@ -402,28 +408,11 @@ function App() {
                   </div>
                 </section>
 
-                {/* recent releases */}
-                <section className="glass-card bento-card">
-                  <h3><Tag size={18}/> recent releases</h3>
-                  <div className="release-list">
-                    {releases.length > 0 ? (
-                      releases.map(r => (
-                        <div key={r.id} className="release-item">
-                          <div className="release-header">
-                            <span className="release-tag">{r.tag_name}</span>
-                            <span className="release-date">{formatDate(r.published_at)}</span>
-                          </div>
-                          {r.name && <span className="release-name">{r.name}</span>}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="empty-state">
-                        <span>no releases found</span>
-                      </div>
-                    )}
-                  </div>
-                </section>
-
+              <motion.div 
+                className="bento-grid"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
                 {/* health & activity */}
                 <section className="glass-card bento-card">
                   <h3><Shield size={18}/> community health</h3>
@@ -493,6 +482,136 @@ function App() {
                   <div className="clone-cmd">
                     <span>clone</span>
                     <code>git clone {repoData.clone_url}</code>
+                  </div>
+                </section>
+
+                {/* tabbed insights */}
+                <section className="glass-card bento-card tabbed-card">
+                  <div className="tab-header">
+                    <button 
+                      className={`tab-btn ${activeTab === 'commits' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('commits')}
+                    >
+                      <Activity size={14}/> commits
+                    </button>
+                    <button 
+                      className={`tab-btn ${activeTab === 'prs' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('prs')}
+                    >
+                      <GitPullRequest size={14}/> PRs
+                    </button>
+                    <button 
+                      className={`tab-btn ${activeTab === 'contributors' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('contributors')}
+                    >
+                      <Users size={14}/> contributors
+                    </button>
+                    <button 
+                      className={`tab-btn ${activeTab === 'releases' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('releases')}
+                    >
+                      <Tag size={14}/> releases
+                    </button>
+                  </div>
+
+                  <div className="tab-content">
+                    <AnimatePresence mode="wait">
+                      {activeTab === 'commits' && (
+                        <motion.div 
+                          key="commits"
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: 10 }}
+                          transition={{ duration: 0.2 }}
+                          className="commit-list"
+                        >
+                          {commits.map(c => (
+                            <div key={c.sha} className="commit-item">
+                              <span className="commit-msg">{c.commit.message.split('\n')[0]}</span>
+                              <div className="commit-meta">
+                                <span>{c.commit.author.name}</span>
+                                <span>{formatDate(c.commit.author.date)}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </motion.div>
+                      )}
+
+                      {activeTab === 'prs' && (
+                        <motion.div 
+                          key="prs"
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: 10 }}
+                          transition={{ duration: 0.2 }}
+                          className="pr-list"
+                        >
+                          {pullRequests.length > 0 ? (
+                            pullRequests.map(pr => (
+                              <div key={pr.id} className="pr-item">
+                                <span className="pr-title">{pr.title}</span>
+                                <div className="pr-meta">
+                                  <span>#{pr.number} by {pr.user.login}</span>
+                                  <span>{formatDate(pr.created_at)}</span>
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="empty-state">
+                              <span>no active pull requests</span>
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+
+                      {activeTab === 'contributors' && (
+                        <motion.div 
+                          key="contributors"
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: 10 }}
+                          transition={{ duration: 0.2 }}
+                          className="contributor-list"
+                        >
+                          {contributors.map(c => (
+                            <div key={c.id} className="contributor-item">
+                              <img src={c.avatar_url} alt={c.login} className="contrib-avatar" />
+                              <div className="contrib-info">
+                                <span className="contrib-login">{c.login}</span>
+                                <span className="contrib-count">{c.contributions} commits</span>
+                              </div>
+                            </div>
+                          ))}
+                        </motion.div>
+                      )}
+
+                      {activeTab === 'releases' && (
+                        <motion.div 
+                          key="releases"
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: 10 }}
+                          transition={{ duration: 0.2 }}
+                          className="release-list"
+                        >
+                          {releases.length > 0 ? (
+                            releases.map(r => (
+                              <div key={r.id} className="release-item">
+                                <div className="release-header">
+                                  <span className="release-tag">{r.tag_name}</span>
+                                  <span className="release-date">{formatDate(r.published_at)}</span>
+                                </div>
+                                {r.name && <span className="release-name">{r.name}</span>}
+                              </div>
+                            ))
+                          ) : (
+                            <div className="empty-state">
+                              <span>no releases found</span>
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </section>
               </motion.div>
