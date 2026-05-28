@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield, Users, Tag, GitPullRequest } from 'lucide-react'
+import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield, Users, Tag, GitPullRequest, Download } from 'lucide-react'
 import { AreaChart, Area, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis } from 'recharts'
 import './App.css'
 
@@ -166,6 +166,32 @@ function App() {
     return Math.min(score, 100)
   }
 
+  const handleExport = () => {
+    if (!repoData) return
+    const exportData = {
+      repository: repoData.full_name,
+      description: repoData.description,
+      stats: {
+        stars: repoData.stargazers_count,
+        forks: repoData.forks_count,
+        watchers: repoData.subscribers_count || repoData.watchers_count,
+        open_issues: repoData.open_issues_count
+      },
+      health_score: calculateHealthScore(),
+      languages: languages,
+      community: community?.files || {},
+      exported_at: new Date().toISOString()
+    }
+    
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${repoData.name}_analytics.json`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   const formatDate = (dateStr) => {
     return new Date(dateStr).toLocaleDateString('en-US', {
       year: 'numeric', month: 'short', day: 'numeric'
@@ -259,6 +285,9 @@ function App() {
                   <div className="repo-title-row">
                     <h2>{repoData.full_name}</h2>
                     <span className="badge">{repoData.visibility}</span>
+                    <button className="export-btn" onClick={handleExport} title="export analytics as json">
+                      <Download size={14} /> export
+                    </button>
                   </div>
                   <p className="repo-desc">{repoData.description || 'no description provided'}</p>
                   
