@@ -338,11 +338,13 @@ function App() {
                 
                 <div className="lang-bar-container">
                   {langInfo.list.map(lang => (
-                    <div 
+                    <motion.div 
                       key={lang.name} 
                       className="lang-segment" 
                       style={{ width: `${lang.percent}%`, backgroundColor: lang.color }}
                       title={`${lang.name} ${lang.percent}%`}
+                      whileHover={{ y: -2, scaleY: 1.2 }}
+                      transition={{ duration: 0.1 }}
                     />
                   ))}
                 </div>
@@ -405,55 +407,26 @@ function App() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                {/* recent commits */}
-                <section className="glass-card bento-card">
-                  <h3><Activity size={18}/> recent commits</h3>
-                  <div className="commit-list">
-                    {commits.map(c => (
-                      <div key={c.sha} className="commit-item">
-                        <span className="commit-msg">{c.commit.message.split('\n')[0]}</span>
-                        <div className="commit-meta">
-                          <span>{c.commit.author.name}</span>
-                          <span>{formatDate(c.commit.author.date)}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
 
-                {/* top contributors */}
-                <section className="glass-card bento-card">
-                  <h3><Users size={18}/> top contributors</h3>
-                  <div className="contributor-list">
-                    {contributors.map(c => (
-                      <div key={c.id} className="contributor-item">
-                        <img src={c.avatar_url} alt={c.login} className="contrib-avatar" />
-                        <div className="contrib-info">
-                          <span className="contrib-login">{c.login}</span>
-                          <span className="contrib-count">{c.contributions} commits</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-              <motion.div 
-                className="bento-grid"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
                 {/* health & activity */}
                 <section className="glass-card bento-card">
                   <h3><Shield size={18}/> community health</h3>
                   <div className="health-section-wrapper">
                     <div className="health-dial-container">
                       <svg width="100" height="100" viewBox="0 0 100 100" className="health-svg">
+                        <defs>
+                          <linearGradient id="healthGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor="#10b981" />
+                            <stop offset="100%" stopColor="#059669" />
+                          </linearGradient>
+                        </defs>
                         <circle className="dial-bg" cx="50" cy="50" r="40" />
                         <motion.circle 
                           className="dial-fg" 
                           cx="50" 
                           cy="50" 
                           r="40" 
+                          stroke="url(#healthGradient)"
                           strokeDasharray="251.2"
                           initial={{ strokeDashoffset: 251.2 }}
                           animate={{ strokeDashoffset: 251.2 - (251.2 * calculateHealthScore()) / 100 }}
