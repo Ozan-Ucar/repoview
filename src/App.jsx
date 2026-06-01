@@ -1,28 +1,51 @@
 import { useState } from 'react'
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Search, Star, GitFork, Eye, CircleDot, Activity, Clock, Calendar, CheckCircle2, XCircle, HardDrive, Shield } from 'lucide-react'
+import { AreaChart, Area, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis } from 'recharts'
 import './App.css'
 
-const COLORS = ['#58a6ff', '#238636', '#f1e05a', '#f85149', '#8b949e', '#da3633']
+// modern tech color palette
+const LANG_COLORS = {
+  JavaScript: '#f1e05a',
+  TypeScript: '#3178c6',
+  HTML: '#e34c26',
+  CSS: '#563d7c',
+  Python: '#3572A5',
+  Java: '#b07219',
+  'C++': '#f34b7d',
+  C: '#555555',
+  'C#': '#178600',
+  PHP: '#4F5D95',
+  Ruby: '#701516',
+  Go: '#00ADD8',
+  Rust: '#dea584',
+  Swift: '#F05138',
+  Kotlin: '#A97BFF',
+  Dart: '#00B4AB',
+  Vue: '#41b883',
+  React: '#61dafb',
+  Svelte: '#ff3e00'
+}
 
 function App() {
   const [url, setUrl] = useState('')
   const [repoData, setRepoData] = useState(null)
   const [languages, setLanguages] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [advancedLoading, setAdvancedLoading] = useState(false)
   const [error, setError] = useState(null)
   
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [advancedLoading, setAdvancedLoading] = useState(false)
   const [community, setCommunity] = useState(null)
   const [commits, setCommits] = useState([])
-  const [contributorsCount, setContributorsCount] = useState(0)
+  const [commitActivity, setCommitActivity] = useState([])
 
   const parseRepoPath = (input) => {
-    const cleanInput = input.trim().replace(/\/$/, '')
-    if (cleanInput.includes('github.com/')) {
-      return cleanInput.split('github.com/')[1]
+    const clean = input.trim().replace(/\/$/, '')
+    if (clean.includes('github.com/')) {
+      return clean.split('github.com/')[1]
     }
-    return cleanInput
+    return clean
   }
 
   const handleSearch = async () => {
@@ -38,7 +61,7 @@ function App() {
     
     try {
       const repoRes = await fetch(`https://api.github.com/repos/${path}`)
-      if (!repoRes.ok) throw new Error('repo not found')
+      if (!repoRes.ok) throw new Error('repository not found or private')
       const repoJson = await repoRes.json()
       
       const langRes = await fetch(repoJson.languages_url)
@@ -53,6 +76,7 @@ function App() {
     }
   }
 
+  // advanced insights fetch
   const fetchAdvanced = async () => {
     if (!repoData || advancedLoading) return
     
@@ -60,214 +84,319 @@ function App() {
     const path = repoData.full_name
 
     try {
-      const [commRes, healthRes, contribRes] = await Promise.all([
+      const [commRes, healthRes, activityRes] = await Promise.all([
         fetch(`https://api.github.com/repos/${path}/commits?per_page=5`),
         fetch(`https://api.github.com/repos/${path}/community/profile`, {
           headers: { 'Accept': 'application/vnd.github+json' }
         }),
-        fetch(`https://api.github.com/repos/${path}/contributors?per_page=1&anon=true`)
+        fetch(`https://api.github.com/repos/${path}/stats/participation`)
       ])
 
       const commJson = await commRes.ok ? await commRes.json() : []
       const healthJson = await healthRes.ok ? await healthRes.json() : null
+      const actJson = await activityRes.ok ? await activityRes.json() : null
       
-      // extract total contributors from header
-      const linkHeader = contribRes.headers.get('link')
-      if (linkHeader) {
-        const match = linkHeader.match(/page=(\d+)>; rel="last"/)
-        if (match) setContributorsCount(match[1])
-      } else {
-        const cData = await contribRes.json()
-        setContributorsCount(cData.length)
+      // format commit activity for recharts
+      if (actJson && actJson.all) {
+        const formattedAct = actJson.all.slice(-12).map((count, i) => ({
+          week: `w-${12 - i}`,
+          commits: count
+        }))
+        setCommitActivity(formattedAct)
       }
 
       setCommits(commJson)
       setCommunity(healthJson)
       setShowAdvanced(true)
     } catch (err) {
-      console.error('advanced fetch failed', err)
+      console.error('advanced fetch error', err)
     } finally {
       setAdvancedLoading(false)
     }
   }
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString()
+  const formatDate = (dateStr) => {
+    return new Date(dateStr).toLocaleDateString('en-US', {
+      year: 'numeric', month: 'short', day: 'numeric'
+    })
   }
 
   const getLanguageData = () => {
-    if (!languages) return []
-    return Object.entries(languages).map(([name, value]) => ({ name, value }))
+    if (!languages) return { total: 0, list: [] }
+    const total = Object.values(languages).reduce((a, b) => a + b, 0)
+    const list = Object.entries(languages)
+      .map(([name, value]) => ({ 
+        name, 
+        value, 
+        percent: ((value / total) * 100).toFixed(1),
+        color: LANG_COLORS[name] || '#8b949e' 
+      }))
+      .sort((a, b) => b.value - a.value)
+    return { total, list }
+  }
+
+  const langInfo = getLanguageData()
+
+  // animation variants
+  const containerVars = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.4, staggerChildren: 0.1 } }
+  }
+  
+  const itemVars = {
+    hidden: { opacity: 0, y: 15 },
+    visible: { opacity: 1, y: 0 }
   }
 
   return (
     <div className="app-container">
-      <header>
-        <h1>repoview</h1>
-        <p>quick stats for any repository</p>
-      </header>
+      <motion.header 
+        className="app-header"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <h1><Activity size={36} color="#3b82f6" /> repoview</h1>
+        <p>uncover deep insights for any github repository</p>
+      </motion.header>
 
-      <div className="search-section">
-        <input 
-          type="text" 
-          placeholder="owner/repo" 
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-        />
-        <button onClick={handleSearch} disabled={loading}>
-          {loading ? '...' : 'analyze'}
+      <motion.div 
+        className="search-container"
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 0.1 }}
+      >
+        <div className="search-input-wrapper">
+          <Search className="search-icon" size={20} />
+          <input 
+            className="search-input"
+            type="text" 
+            placeholder="owner/repo (e.g. facebook/react)" 
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+          />
+        </div>
+        <button className="search-button" onClick={handleSearch} disabled={loading}>
+          {loading ? 'analyzing...' : 'analyze'}
         </button>
-      </div>
+      </motion.div>
 
-      {error && <div className="error">{error}</div>}
+      <AnimatePresence mode="wait">
+        {error && (
+          <motion.div 
+            className="error-message"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+          >
+            {error}
+          </motion.div>
+        )}
 
-      {repoData && (
-        <div className="dashboard">
-          <section className="main-info result-card">
-            <div className="repo-header">
-              <img src={repoData.owner.avatar_url} alt="avatar" />
-              <div className="header-text">
-                <div className="title-row">
-                  <h2>{repoData.full_name}</h2>
-                  <span className="visibility-badge">{repoData.visibility}</span>
+        {repoData && !loading && (
+          <motion.div 
+            className="dashboard-layout"
+            variants={containerVars}
+            initial="hidden"
+            animate="visible"
+          >
+            {/* main repo info */}
+            <motion.section className="glass-card" variants={itemVars}>
+              <div className="repo-info-row">
+                <img src={repoData.owner.avatar_url} alt="owner avatar" className="repo-avatar" />
+                <div className="repo-details">
+                  <div className="repo-title-row">
+                    <h2>{repoData.full_name}</h2>
+                    <span className="badge">{repoData.visibility}</span>
+                  </div>
+                  <p className="repo-desc">{repoData.description || 'no description provided'}</p>
+                  
+                  <div className="topics-list">
+                    {repoData.topics?.map(t => <span key={t} className="topic-tag">{t}</span>)}
+                  </div>
                 </div>
-                <p>{repoData.description || 'no description provided'}</p>
-                {repoData.homepage && (
-                  <a href={repoData.homepage} target="_blank" rel="noreferrer" className="homepage-link">
-                    {repoData.homepage.replace(/^https?:\/\//, '')}
-                  </a>
-                )}
-                <div className="topics">
-                  {repoData.topics?.map(topic => (
-                    <span key={topic} className="topic-tag">{topic}</span>
+              </div>
+
+              {/* quick stats */}
+              <div className="quick-stats">
+                <div className="stat-box">
+                  <Star className="stat-icon" size={24} />
+                  <div className="stat-info">
+                    <span className="stat-value">{repoData.stargazers_count.toLocaleString()}</span>
+                    <span className="stat-label">stars</span>
+                  </div>
+                </div>
+                <div className="stat-box">
+                  <GitFork className="stat-icon" size={24} />
+                  <div className="stat-info">
+                    <span className="stat-value">{repoData.forks_count.toLocaleString()}</span>
+                    <span className="stat-label">forks</span>
+                  </div>
+                </div>
+                <div className="stat-box">
+                  <Eye className="stat-icon" size={24} />
+                  <div className="stat-info">
+                    <span className="stat-value">{repoData.subscribers_count?.toLocaleString() || repoData.watchers_count.toLocaleString()}</span>
+                    <span className="stat-label">watchers</span>
+                  </div>
+                </div>
+                <div className="stat-box">
+                  <CircleDot className="stat-icon" size={24} />
+                  <div className="stat-info">
+                    <span className="stat-value">{repoData.open_issues_count.toLocaleString()}</span>
+                    <span className="stat-label">issues</span>
+                  </div>
+                </div>
+              </div>
+            </motion.section>
+
+            {/* bento grid */}
+            <div className="bento-grid">
+              {/* languages */}
+              <motion.section className="glass-card bento-card" variants={itemVars}>
+                <h3><HardDrive size={18} /> languages</h3>
+                
+                <div className="lang-bar-container">
+                  {langInfo.list.map(lang => (
+                    <div 
+                      key={lang.name} 
+                      className="lang-segment" 
+                      style={{ width: `${lang.percent}%`, backgroundColor: lang.color }}
+                      title={`${lang.name} ${lang.percent}%`}
+                    />
                   ))}
                 </div>
-              </div>
-            </div>
 
-            <div className="stats-grid">
-              <div className="stat-item">
-                <span>stars</span>
-                <strong>{repoData.stargazers_count}</strong>
-              </div>
-              <div className="stat-item">
-                <span>forks</span>
-                <strong>{repoData.forks_count}</strong>
-              </div>
-              <div className="stat-item">
-                <span>watchers</span>
-                <strong>{repoData.subscribers_count || repoData.watchers_count}</strong>
-              </div>
-              <div className="stat-item">
-                <span>open issues</span>
-                <strong>{repoData.open_issues_count}</strong>
-              </div>
-            </div>
-          </section>
-
-          <div className="details-grid">
-            <section className="result-card chart-container">
-              <h3>languages</h3>
-              <div style={{ width: '100%', height: 180 }}>
-                <ResponsiveContainer>
-                  <PieChart>
-                    <Pie data={getLanguageData()} innerRadius={45} outerRadius={60} paddingAngle={5} dataKey="value">
-                      {getLanguageData().map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip 
-                      contentStyle={{ background: '#161b22', border: '1px solid #30363d', fontSize: '11px' }}
-                      itemStyle={{ color: '#c9d1d9' }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="language-legend">
-                {getLanguageData().slice(0, 5).map((lang, index) => (
-                  <div key={lang.name} className="legend-item">
-                    <span className="dot" style={{ backgroundColor: COLORS[index % COLORS.length] }}></span>
-                    <span className="lang-name">{lang.name}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="result-card">
-              <h3>repository info</h3>
-              <div className="info-list">
-                <div className="info-item">
-                  <span>size</span>
-                  <strong>{(repoData.size / 1024).toFixed(2)} MB</strong>
-                </div>
-                <div className="info-item">
-                  <span>default branch</span>
-                  <strong>{repoData.default_branch}</strong>
-                </div>
-                <div className="info-item">
-                  <span>license</span>
-                  <strong>{repoData.license?.name || 'none'}</strong>
-                </div>
-                <div className="info-item">
-                  <span>last update</span>
-                  <strong>{formatDate(repoData.pushed_at)}</strong>
-                </div>
-                <div className="info-item">
-                  <span>created</span>
-                  <strong>{formatDate(repoData.created_at)}</strong>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          {!showAdvanced ? (
-            <div className="advanced-trigger">
-              <button className="secondary-btn" onClick={fetchAdvanced} disabled={advancedLoading}>
-                {advancedLoading ? 'fetching insights...' : 'show advanced insights'}
-              </button>
-            </div>
-          ) : (
-            <div className="advanced-grid">
-               <section className="result-card">
-                <h3>community & health</h3>
-                <div className="health-score">
-                  <div className="score-ring">{community?.health_percentage || 0}%</div>
-                  <div className="score-text">
-                    <p>documentation score</p>
-                    <small>{contributorsCount} contributors</small>
-                  </div>
-                </div>
-                <div className="check-list">
-                  <div className={`check-item ${community?.files.readme ? 'checked' : ''}`}>readme</div>
-                  <div className={`check-item ${community?.files.license ? 'checked' : ''}`}>license</div>
-                  <div className={`check-item ${community?.files.contributing ? 'checked' : ''}`}>contributing</div>
-                  <div className={`check-item ${community?.files.code_of_conduct ? 'checked' : ''}`}>conduct</div>
-                </div>
-                <div className="clone-box">
-                  <span>clone</span>
-                  <code>git clone {repoData.clone_url}</code>
-                </div>
-              </section>
-
-              <section className="result-card">
-                <h3>recent activity</h3>
-                <div className="commit-list">
-                  {commits.map(c => (
-                    <div key={c.sha} className="commit-item">
-                      <div className="commit-main">
-                        <span className="commit-msg">{c.commit.message.split('\n')[0]}</span>
-                        <small className="commit-author">by {c.commit.author.name}</small>
+                <div className="lang-legend">
+                  {langInfo.list.slice(0, 6).map(lang => (
+                    <div key={lang.name} className="lang-item">
+                      <div className="lang-name-col">
+                        <span className="lang-dot" style={{ backgroundColor: lang.color }}></span>
+                        <span>{lang.name}</span>
                       </div>
-                      <span className="commit-date">{formatDate(c.commit.author.date)}</span>
+                      <span className="lang-percent">{lang.percent}%</span>
                     </div>
                   ))}
                 </div>
-              </section>
+              </motion.section>
+
+              {/* general info */}
+              <motion.section className="glass-card bento-card" variants={itemVars}>
+                <h3><Shield size={18} /> repository info</h3>
+                <div className="info-list">
+                  <div className="info-row">
+                    <span className="info-label"><Clock size={16}/> last updated</span>
+                    <span className="info-value">{formatDate(repoData.pushed_at)}</span>
+                  </div>
+                  <div className="info-row">
+                    <span className="info-label"><Calendar size={16}/> created</span>
+                    <span className="info-value">{formatDate(repoData.created_at)}</span>
+                  </div>
+                  <div className="info-row">
+                    <span className="info-label"><GitFork size={16}/> default branch</span>
+                    <span className="info-value">{repoData.default_branch}</span>
+                  </div>
+                  <div className="info-row">
+                    <span className="info-label"><HardDrive size={16}/> size</span>
+                    <span className="info-value">{(repoData.size / 1024).toFixed(1)} MB</span>
+                  </div>
+                  <div className="info-row">
+                    <span className="info-label"><Shield size={16}/> license</span>
+                    <span className="info-value">{repoData.license?.spdx_id || 'None'}</span>
+                  </div>
+                </div>
+              </motion.section>
             </div>
-          )}
-        </div>
-      )}
+
+            {/* advanced insights trigger or content */}
+            {!showAdvanced ? (
+              <motion.button 
+                className="advanced-btn"
+                onClick={fetchAdvanced}
+                disabled={advancedLoading}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+              >
+                {advancedLoading ? 'fetching insights...' : 'reveal advanced insights'}
+              </motion.button>
+            ) : (
+              <motion.div 
+                className="bento-grid"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                {/* recent commits */}
+                <section className="glass-card bento-card">
+                  <h3><Activity size={18}/> recent commits</h3>
+                  <div className="commit-list">
+                    {commits.map(c => (
+                      <div key={c.sha} className="commit-item">
+                        <span className="commit-msg">{c.commit.message.split('\n')[0]}</span>
+                        <div className="commit-meta">
+                          <span>{c.commit.author.name}</span>
+                          <span>{formatDate(c.commit.author.date)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* health & activity */}
+                <section className="glass-card bento-card">
+                  <h3><Shield size={18}/> community health</h3>
+                  <div className="health-checks">
+                    <div className={`check-item ${community?.files?.readme ? 'passed' : ''}`}>
+                      {community?.files?.readme ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
+                      README
+                    </div>
+                    <div className={`check-item ${community?.files?.license ? 'passed' : ''}`}>
+                      {community?.files?.license ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
+                      License
+                    </div>
+                    <div className={`check-item ${community?.files?.contributing ? 'passed' : ''}`}>
+                      {community?.files?.contributing ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
+                      Contributing
+                    </div>
+                    <div className={`check-item ${community?.files?.code_of_conduct ? 'passed' : ''}`}>
+                      {community?.files?.code_of_conduct ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}
+                      Conduct
+                    </div>
+                  </div>
+
+                  {commitActivity.length > 0 && (
+                    <div style={{ marginTop: '24px' }}>
+                      <h3 style={{ fontSize: '0.85rem', marginBottom: '12px' }}>12-week commit activity</h3>
+                      <div style={{ width: '100%', height: 120 }}>
+                        <ResponsiveContainer>
+                          <AreaChart data={commitActivity}>
+                            <defs>
+                              <linearGradient id="colorCommits" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <XAxis dataKey="week" hide />
+                            <RechartsTooltip 
+                              contentStyle={{ background: '#18181b', border: '1px solid #3f3f46', borderRadius: '8px' }}
+                              itemStyle={{ color: '#f4f4f5' }}
+                            />
+                            <Area type="monotone" dataKey="commits" stroke="#3b82f6" fillOpacity={1} fill="url(#colorCommits)" />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="clone-cmd">
+                    <span>clone</span>
+                    <code>git clone {repoData.clone_url}</code>
+                  </div>
+                </section>
+              </motion.div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
